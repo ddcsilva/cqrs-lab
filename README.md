@@ -1,44 +1,61 @@
-# CQRS e MediatR no ASP.NET Core
+# CQRS Lab
 
-[![Testes](https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET/actions/workflows/ci.yml/badge.svg)](https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET/actions/workflows/ci.yml)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
-![MediatR 12](https://img.shields.io/badge/MediatR-12-146C60)
+[![Integration tests](https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET/actions/workflows/ci.yml/badge.svg)](https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET/actions/workflows/ci.yml)
+![ASP.NET Core 10](https://img.shields.io/badge/ASP.NET%20Core%2010-57606A?style=flat)
+![MediatR 12](https://img.shields.io/badge/MediatR%2012-57606A?style=flat)
 
-API de cadastro de pessoas que demonstra como separar leitura e escrita com **CQRS**. Ao cadastrar uma pessoa, você pode acompanhar o comando até a gravação e ver a notificação no log. Ao consultar o mesmo ID, apenas o fluxo de leitura é executado.
+Create a person, change their age, and inspect the HTTP requests behind each action. CQRS Lab shows how an ASP.NET Core API uses MediatR to route reads and writes to separate handlers.
 
-## Executar localmente
+[Getting started](#getting-started) · [Try it with curl](#usage) · [HTTP API](#http-api) · [Technical decisions](#technical-decisions)
 
-Com o [SDK do .NET 10](https://dotnet.microsoft.com/pt-br/download/dotnet/10.0) instalado, execute os comandos abaixo.
+![CQRS Lab showing five sample records alongside the JSON response from GET /Pessoa](docs/cqrs-lab.png)
 
-```bash
+## Features
+
+- Search the list by name or ID, look up a record, and edit or delete it.
+- Compare request and response bodies, copy JSON, and check the status code and elapsed time for each call.
+- Open **Histórico** to review the last 30 calls on the page, including the automatic list refresh after a write.
+
+## Tech stack
+
+| Component | Technology | Role |
+| --- | --- | --- |
+| API | C#, ASP.NET Core 10 | Route HTTP requests and validate input |
+| Application | MediatR 12 | Dispatch commands and queries and publish notifications |
+| Browser | HTML, CSS, JavaScript | Manage records and inspect HTTP traffic |
+| API explorer | Swashbuckle, Swagger UI | Document endpoints and provide editable examples |
+| Integration tests | xUnit, `WebApplicationFactory` | Exercise the API in an isolated test host |
+
+## Getting started
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). The default development profile serves the API and the browser interface from the same process.
+
+```sh
 git clone https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET.git
 cd Exemplo-CQRS-Mediator-ASPNET
 dotnet run --project ExemploMediator
 ```
 
-Abra o [CQRS Lab](http://localhost:5000/) para testar a API pelo navegador. A interface usa HTML, CSS e JavaScript servidos pelo ASP.NET Core em desenvolvimento. O mesmo comando inicia a API e a interface.
+Open [CQRS Lab](http://localhost:5000/). The interface is in Portuguese. Use fictional data only. This local demo has no authentication and starts with an empty in-memory store on every restart.
 
-![CQRS Lab com a lista de pessoas e a resposta JSON da API lado a lado](docs/cqrs-lab.png)
+1. Select **Carregar 5 exemplos** to create five sample records through the API, or **Nova pessoa** to add one yourself.
+2. Search for a name or ID. Select the eye icon to send `GET /Pessoa/{id}` and view the record in the inspector.
+3. Select the pencil icon, change the age, and save. Compare **Requisição** (request) with **Resposta** (response). A successful `PUT` returns `204 No Content`.
+4. Open **Histórico** and select the subsequent `GET /Pessoa` to see the updated age in the list.
 
-1. Clique em **Carregar 5 exemplos** para cadastrar pessoas fictícias pela API ou use **Nova pessoa**.
-2. Busque um nome ou ID. Clique no ícone de olho para consultar a pessoa com `GET /Pessoa/{id}`.
-3. Edite ou exclua um cadastro e compare **Requisição** e **Resposta** no inspetor. O **Histórico** guarda as últimas 30 chamadas da página, incluindo as consultas automáticas que atualizam a lista.
+You can also use [Swagger UI](http://localhost:5000/swagger/) or open the [OpenAPI document](http://localhost:5000/swagger/v1/swagger.json) in development.
 
-O [Swagger UI](http://localhost:5000/swagger/) continua disponível para testar os endpoints diretamente.
+## Usage
 
-O repositório funciona em memória e começa vazio a cada execução. A API é uma demonstração local sem autenticação. Use dados fictícios.
+With the app running, open another terminal and create a record.
 
-## Experimente pelo terminal
-
-Em outro terminal, cadastre uma pessoa e confira a resposta HTTP. Se já usou a interface, substitua o ID 1 nos comandos seguintes pelo ID retornado no cadastro.
-
-```bash
+```sh
 curl -i http://localhost:5000/Pessoa \
   -H 'Content-Type: application/json' \
   -d '{"nome":"Ana Lima","idade":32,"sexo":"F"}'
 ```
 
-Com o repositório vazio, a primeira resposta inclui `201 Created` e `Location: http://localhost:5000/Pessoa/1`.
+The first creation after startup returns `201 Created`, the header `Location: http://localhost:5000/Pessoa/1`, and this body.
 
 ```json
 {
@@ -49,9 +66,9 @@ Com o repositório vazio, a primeira resposta inclui `201 Created` e `Location: 
 }
 ```
 
-Consulte o registro, altere a idade e repita a consulta. O log da aplicação registra o cadastro e a alteração uma vez cada.
+Read the record, update the age, and read it again. If the API assigned a different ID, replace `1` in both URLs and the request body.
 
-```bash
+```sh
 curl http://localhost:5000/Pessoa/1
 curl -i -X PUT http://localhost:5000/Pessoa \
   -H 'Content-Type: application/json' \
@@ -59,48 +76,52 @@ curl -i -X PUT http://localhost:5000/Pessoa \
 curl http://localhost:5000/Pessoa/1
 ```
 
-O arquivo [Pessoas.http](ExemploMediator/Pessoas.http) contém a sequência completa, incluindo exclusão e consulta após a exclusão. No VS Code com a extensão REST Client, execute as requisições em ordem para reutilizar o ID gerado.
+The second read returns `"idade": 33`. Check the application log for one creation and one update notification. Reads produce no notifications.
 
-## Como funciona
+For the full sequence, including deletion and a final `404` lookup, open [Pessoas.http](ExemploMediator/Pessoas.http) in VS Code with the REST Client extension. Run the requests in order to reuse the generated ID.
+
+## HTTP API
+
+| Method and route | Operation | Success | Errors |
+| --- | --- | --- | --- |
+| `POST /Pessoa` | Create a person | `201` with the record and a `Location` header | `400` |
+| `GET /Pessoa` | List people in creation order | `200` with an array | — |
+| `GET /Pessoa/{id}` | Find a person by ID | `200` with the record | `404` |
+| `PUT /Pessoa` | Replace the record identified by the ID in the body | `204` | `400`, `404` |
+| `DELETE /Pessoa/{id}` | Delete a person | `204` | `404` |
+
+Both `POST` and `PUT` require a nonblank `nome` of up to 120 characters, an integer `idade` from 0 to 130, and a single letter for `sexo`. A `PUT` also requires a positive `id`. The API returns Problem Details for validation errors (`400`) and missing records (`404`).
+
+## Technical decisions
+
+**Separate handlers, one store.** Command Query Responsibility Segregation (CQRS) separates the read and write paths in the application layer. Sharing one [in-memory repository](ExemploMediator/Repositories/PessoaRepository.cs) keeps the example runnable without a database. A lock protects the collection, and a counter assigns sequential IDs even when requests overlap or earlier records are deleted.
 
 ```mermaid
 flowchart LR
     A[PessoaController] -->|Send| B[MediatR]
     B -->|GET| C[Query handler]
-    B -->|POST · PUT · DELETE| D[Command handler]
-    C -->|Consulta| E[(Pessoas em memória)]
-    D -->|Gravação| E
-    D -->|Publish após sucesso| F[LogEventHandler]
+    B -->|POST, PUT, DELETE| D[Command handler]
+    C -->|Read| E[(In-memory store)]
+    D -->|Write| E
+    D -->|Publish on success| F[LogEventHandler]
 ```
 
-- **Leitura** — O [controller](ExemploMediator/Controllers/PessoaController.cs) envia uma das [duas consultas](ExemploMediator/Application/Queries). Cada uma tem um handler que lê os registros.
-- **Escrita** — Os [comandos](ExemploMediator/Application/Commands) representam cadastro, alteração e exclusão. O [handler de cadastro](ExemploMediator/Application/Handlers/CadastraPessoaCommandHandler.cs), por exemplo, salva a pessoa e publica `PessoaCriadaNotification`.
-- **Notificações** — O [LogEventHandler](ExemploMediator/Application/EventHandlers/LogEventHandler.cs) registra o tipo de operação e o ID, preservando os demais dados da pessoa.
+The [controller](ExemploMediator/Controllers/PessoaController.cs) sends one of [two queries](ExemploMediator/Application/Queries) for reads. Each [command](ExemploMediator/Application/Commands) has its own handler for creation, updates, or deletion.
 
-A separação ocorre na camada de aplicação. Os dois fluxos compartilham o [mesmo repositório](ExemploMediator/Repositories/PessoaRepository.cs). Ele sincroniza o acesso à coleção e gera IDs em sequência, inclusive quando há exclusões ou requisições simultâneas.
+**Log successful writes.** The [creation handler](ExemploMediator/Application/Handlers/CadastraPessoaCommandHandler.cs) saves the record before publishing `PessoaCriadaNotification`. The [notification handler](ExemploMediator/Application/EventHandlers/LogEventHandler.cs) logs the operation and ID without including the person's name, age, or sex.
 
-## Contrato HTTP
+## Tests
 
-| Método e rota | Operação | Sucesso | Erros previstos |
-| --- | --- | --- | --- |
-| `POST /Pessoa` | Cadastrar | `201` com a pessoa e o cabeçalho `Location` | `400` |
-| `GET /Pessoa` | Listar por ordem de cadastro | `200` com a lista | — |
-| `GET /Pessoa/{id}` | Consultar por ID | `200` com a pessoa | `404` |
-| `PUT /Pessoa` | Substituir os dados pelo ID enviado no corpo | `204` | `400`, `404` |
-| `DELETE /Pessoa/{id}` | Excluir | `204` | `404` |
+Run the integration suite from the repository root. The test host starts automatically.
 
-O cadastro exige nome com até 120 caracteres, idade inteira de 0 a 130 anos e uma letra para o campo `sexo`. O `PUT` também exige um ID positivo. Erros de validação retornam `400` e IDs inexistentes retornam `404`, em formato Problem Details. O [documento OpenAPI](http://localhost:5000/swagger/v1/swagger.json) fica disponível em desenvolvimento.
-
-## Testes
-
-```bash
+```sh
 dotnet test -c Release
 ```
 
-Os [testes de integração](ExemploMediator.Tests) usam xUnit e `WebApplicationFactory` para exercitar a API em um servidor de teste isolado. Cobrem o ciclo de vida do cadastro, validações, registros inexistentes, concorrência, notificações e exemplos do Swagger. O [GitHub Actions](.github/workflows/ci.yml) executa a suíte em pushes e pull requests para a branch `main`.
+The [tests](ExemploMediator.Tests) cover record creation through deletion, validation, missing IDs, concurrent requests, notifications, Swagger examples, and access to the browser interface. [GitHub Actions](.github/workflows/ci.yml) runs the suite on pushes and pull requests to `main`.
 
-## Referência e evolução
+## Origin and credits
 
-A [versão de janeiro de 2023](https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET/tree/73eabab5aad80b5704285e6ed6f49236a2aafc71) tem forte correspondência com o exemplo do artigo [Mediator Pattern com MediatR no ASP.NET Core](https://www.treinaweb.com.br/blog/mediator-pattern-com-mediatr-no-asp-net-core/), de Wladimilson M. Nascimento, publicado pela TreinaWeb.
+The [January 2023 implementation](https://github.com/ddcsilva/Exemplo-CQRS-Mediator-ASPNET/tree/73eabab5aad80b5704285e6ed6f49236a2aafc71) closely matches the example in [Mediator Pattern com MediatR no ASP.NET Core](https://www.treinaweb.com.br/blog/mediator-pattern-com-mediatr-no-asp-net-core/) by Wladimilson M. Nascimento, published by TreinaWeb. The original commits do not identify a specific source.
 
-A revisão para .NET 10 acrescentou consultas via MediatR, validação de entrada, respostas HTTP específicas para cada operação, controle de concorrência e testes automatizados.
+The .NET 10 revision added MediatR queries, input validation, operation-specific HTTP responses, concurrency controls, and automated tests. The [CQRS Lab interface](ExemploMediator/wwwroot) adds a browser walkthrough with sample records and an HTTP inspector.
