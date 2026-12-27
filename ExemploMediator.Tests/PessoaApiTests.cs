@@ -14,6 +14,20 @@ public sealed class PessoaApiTests : IDisposable
 
     public PessoaApiTests() => _client = _app.CreateClient();
 
+    [Theory]
+    [InlineData("/", "text/html")]
+    [InlineData("/style.css", "text/css")]
+    [InlineData("/app.js", "text/javascript")]
+    [InlineData("/logo.svg", "image/svg+xml")]
+    [InlineData("/swagger/index.html", "text/html")]
+    public async Task InterfaceDeDemonstracaoESwaggerEstaoDisponiveis(string caminho, string tipo)
+    {
+        var resposta = await _client.GetAsync(caminho);
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        Assert.Equal(caminho, resposta.RequestMessage?.RequestUri?.AbsolutePath);
+        Assert.Equal(tipo, resposta.Content.Headers.ContentType?.MediaType);
+    }
+
     [Fact]
     public async Task CadastroPodeSerConsultadoAlteradoEExcluido()
     {

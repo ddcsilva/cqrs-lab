@@ -16,13 +16,21 @@ cd Exemplo-CQRS-Mediator-ASPNET
 dotnet run --project ExemploMediator
 ```
 
-Abra o [Swagger UI](http://localhost:5000/swagger/) e execute o `POST /Pessoa` com o exemplo preenchido. O cabeçalho `Location` da resposta aponta para o novo cadastro. Use esse ID nas demais operações.
+Abra o [CQRS Lab](http://localhost:5000/) para testar a API pelo navegador. A interface usa HTML, CSS e JavaScript servidos pelo ASP.NET Core em desenvolvimento. O mesmo comando inicia a API e a interface.
+
+![CQRS Lab com a lista de pessoas e a resposta JSON da API lado a lado](docs/cqrs-lab.png)
+
+1. Clique em **Carregar 5 exemplos** para cadastrar pessoas fictícias pela API ou use **Nova pessoa**.
+2. Busque um nome ou ID. Clique no ícone de olho para consultar a pessoa com `GET /Pessoa/{id}`.
+3. Edite ou exclua um cadastro e compare **Requisição** e **Resposta** no inspetor. O **Histórico** guarda as últimas 30 chamadas da página, incluindo as consultas automáticas que atualizam a lista.
+
+O [Swagger UI](http://localhost:5000/swagger/) continua disponível para testar os endpoints diretamente.
 
 O repositório funciona em memória e começa vazio a cada execução. A API é uma demonstração local sem autenticação. Use dados fictícios.
 
-## Experimente o fluxo
+## Experimente pelo terminal
 
-Em outro terminal, cadastre uma pessoa e confira a resposta HTTP.
+Em outro terminal, cadastre uma pessoa e confira a resposta HTTP. Se já usou a interface, substitua o ID 1 nos comandos seguintes pelo ID retornado no cadastro.
 
 ```bash
 curl -i http://localhost:5000/Pessoa \

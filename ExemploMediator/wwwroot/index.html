@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pessoas | CQRS Lab</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-5l3 3m0-6v6h-6m6 4a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1zM14 5l5 5"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10-1h8"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v6l3 2"/></symbol>
+    <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 2"/></symbol>
+    <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <div class="brand"><img src="logo.svg" alt="" width="35" height="35">CQRS Lab</div>
+    <span id="connection" role="status">Conectando</span>
+    <a href="/swagger/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#book"/></svg>Swagger<svg aria-hidden="true"><use href="#external"/></svg></a>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Pessoas <span id="count"></span></h1>
+        <p>Gerencie os cadastros e acompanhe as requisições à API.</p>
+      </div>
+      <button class="primary" id="new"><svg aria-hidden="true"><use href="#plus"/></svg>Nova pessoa</button>
+    </div>
+    <div class="workspace">
+      <section class="directory" aria-label="Lista de pessoas">
+        <div class="toolbar">
+          <label class="search"><svg aria-hidden="true"><use href="#search"/></svg>
+            <input id="filter" type="search" placeholder="Buscar por nome ou ID" aria-label="Buscar por nome ou ID">
+          </label>
+          <button class="square" id="refresh" title="Atualizar lista" aria-label="Atualizar lista"><svg aria-hidden="true"><use href="#reload"/></svg></button>
+        </div>
+        <div id="empty">
+          <svg class="art" viewBox="0 0 160 102" aria-hidden="true">
+            <rect x="24" y="25" width="90" height="61" rx="9" fill="#e3e1fc" transform="rotate(-14 69 55)"/>
+            <g transform="rotate(8 91 50)">
+              <rect x="44" y="18" width="94" height="64" rx="10" fill="#f1eeff" stroke="#b4a3ff"/>
+              <circle cx="68" cy="45" r="8" fill="#8467ee"/>
+              <path d="M54 64q1-18 14-12 13-6 14 12Z" fill="#8467ee"/>
+              <path d="M93 41h31M93 50h22M93 59h15" stroke="#b4a3ff" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <circle cx="127" cy="74" r="15" fill="#603ee6"/><path d="M120 74h14m-7-7v14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <h2 id="empty-title">Buscando pessoas…</h2>
+          <p id="hint"></p>
+          <button id="examples" hidden>Carregar 5 exemplos</button>
+        </div>
+        <table hidden>
+          <thead><tr><th>Pessoa</th><th>Idade</th><th>Sexo</th><th>Ações</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="paging" hidden>
+          <span id="range" role="status"></span>
+          <button id="back" class="square" aria-label="Página anterior"><svg aria-hidden="true"><use href="#prev"/></svg></button>
+          <button id="forward" class="square" aria-label="Próxima página"><svg aria-hidden="true"><use href="#next"/></svg></button>
+        </div>
+      </section>
+      <section class="inspector" aria-label="Inspetor da API">
+        <div class="heading">
+          <h2><svg aria-hidden="true"><use href="#terminal"/></svg>Inspetor da API</h2>
+          <button id="history" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#clock"/></svg>Histórico</button>
+        </div>
+        <div class="endpoint" role="status">
+          <strong id="method"></strong><code id="path"></code>
+          <span id="status"></span><span id="duration"></span>
+        </div>
+        <div class="tabs">
+          <button aria-pressed="true" id="response">Resposta</button>
+          <button aria-pressed="false" id="request">Requisição</button>
+          <button id="copy" title="Copiar conteúdo" aria-label="Copiar conteúdo"><svg aria-hidden="true"><use href="#copy-icon"/></svg></button>
+        </div>
+        <pre id="code" tabindex="0" aria-label="Conteúdo HTTP"></pre>
+      </section>
+    </div>
+    <p class="note"><svg aria-hidden="true"><use href="#database"/></svg>Os dados ficam em memória e são apagados ao reiniciar a API.</p>
+    <p id="message" role="status"></p>
+  </main>
+  <dialog id="dialog" aria-labelledby="title">
+    <div class="heading">
+      <h2 id="title"></h2>
+      <button id="dismiss" aria-label="Fechar"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div id="calls"></div>
+    <form>
+      <p id="question"></p>
+      <fieldset>
+        <label>Nome<input id="name" required maxlength="120" pattern=".*\S.*" placeholder="Nome completo"></label>
+        <label>Idade<input id="age" required type="number" min="0" max="130" placeholder="Anos"></label>
+        <label>Sexo<input id="sex" list="letters" required pattern="\p{L}" maxlength="1" placeholder="Uma letra" title="Digite uma letra"></label>
+        <datalist id="letters"><option value="F">Feminino</option><option value="M">Masculino</option></datalist>
+      </fieldset>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button type="button" id="cancel">Cancelar</button><button class="primary" id="confirm">Salvar</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

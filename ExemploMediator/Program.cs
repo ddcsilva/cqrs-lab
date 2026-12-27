@@ -32,7 +32,8 @@ if (app.Environment.IsDevelopment())
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "Pessoas v1");
         options.EnableTryItOutByDefault();
     });
-    app.MapGet("/", () => Results.Redirect("/swagger/")).ExcludeFromDescription();
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
 }
 else
 {
