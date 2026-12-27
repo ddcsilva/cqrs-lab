@@ -1,58 +1,52 @@
-﻿using ExemploMediator.Application.Commands;
+using ExemploMediator.Application.Commands;
 using ExemploMediator.Application.Models;
-using ExemploMediator.Repositories;
+using ExemploMediator.Application.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
 
-namespace ExemploMediator.Controllers
+namespace ExemploMediator.Controllers;
+
+[ApiController]
+[Route("[controller]")]
+public sealed class PessoaController(ISender sender) : ControllerBase
 {
-    [ApiController]
-    [Route("[controller]")]
-    public class PessoaController : ControllerBase
+    [HttpGet]
+    [EndpointSummary("Lista as pessoas em ordem de cadastro")]
+    public Task<IReadOnlyList<Pessoa>> Listar(CancellationToken cancellationToken)
+        => sender.Send(new ListaPessoasQuery(), cancellationToken);
+
+    [HttpGet("{id:int}")]
+    [EndpointSummary("Consulta uma pessoa pelo ID")]
+    [ProducesResponseType<Pessoa>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<Pessoa>> Obter(int id, CancellationToken cancellationToken)
     {
-
-        private readonly IMediator _mediator;
-        private readonly IRepository<Pessoa> _repository;
-
-        public PessoaController(IMediator mediator, IRepository<Pessoa> repository)
-        {
-            this._mediator = mediator;
-            this._repository = repository;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> Get()
-        {
-            return Ok(await _repository.RetornarTodos());
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> Get(int id)
-        {
-            return Ok(await _repository.Retornar(id));
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Post(CadastraPessoaCommand command)
-        {
-            var response = await _mediator.Send(command);
-            return Ok(response);
-        }
-
-        [HttpPut]
-        public async Task<IActionResult> Put(AlteraPessoaCommand command)
-        {
-            var response = await _mediator.Send(command);
-            return Ok(response);
-        }
-
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var obj = new ExcluiPessoaCommand { Id = id };
-            var result = await _mediator.Send(obj);
-            return Ok(result);
-        }
+        var pessoa = await sender.Send(new ObtemPessoaQuery(id), cancellationToken);
+        return pessoa is null ? NotFound() : Ok(pessoa);
     }
+
+    [HttpPost]
+    [EndpointSummary("Cadastra uma pessoa e devolve o ID gerado")]
+    [ProducesResponseType<Pessoa>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<Pessoa>> Cadastrar(CadastraPessoaCommand command, CancellationToken cancellationToken)
+    {
+        var pessoa = await sender.Send(command, cancellationToken);
+        return CreatedAtAction(nameof(Obter), new { id = pessoa.Id }, pessoa);
+    }
+
+    [HttpPut]
+    [EndpointSummary("Substitui os dados da pessoa identificada pelo ID no corpo da requisição")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Alterar(AlteraPessoaCommand command, CancellationToken cancellationToken)
+        => await sender.Send(command, cancellationToken) ? NoContent() : NotFound();
+
+    [HttpDelete("{id:int}")]
+    [EndpointSummary("Exclui uma pessoa pelo ID")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Excluir(int id, CancellationToken cancellationToken)
+        => await sender.Send(new ExcluiPessoaCommand(id), cancellationToken) ? NoContent() : NotFound();
 }

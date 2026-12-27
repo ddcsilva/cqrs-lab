@@ -1,44 +1,21 @@
-﻿using ExemploMediator.Application.Commands;
+using ExemploMediator.Application.Commands;
 using ExemploMediator.Application.Models;
 using ExemploMediator.Application.Notifications;
 using ExemploMediator.Repositories;
 using MediatR;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
-namespace ExemploMediator.Application.Handlers
+namespace ExemploMediator.Application.Handlers;
+
+public sealed class AlteraPessoaCommandHandler(IPessoaRepository repository, IPublisher publisher)
+    : IRequestHandler<AlteraPessoaCommand, bool>
 {
-    public class AlteraPessoaCommandHandler : IRequestHandler<AlteraPessoaCommand, string>
+    public async Task<bool> Handle(AlteraPessoaCommand request, CancellationToken cancellationToken)
     {
-        private readonly IMediator _mediator;
-        private readonly IRepository<Pessoa> _repository;
+        var pessoa = new Pessoa(request.Id, request.Nome.Trim(), request.Idade, request.Sexo);
+        if (!repository.Editar(pessoa))
+            return false;
 
-        public AlteraPessoaCommandHandler(IMediator mediator, IRepository<Pessoa> repository)
-        {
-            this._mediator = mediator;
-            this._repository = repository;
-        }
-
-        public async Task<string> Handle(AlteraPessoaCommand request, CancellationToken cancellationToken)
-        {
-            var pessoa = new Pessoa { Id = request.Id, Nome = request.Nome, Idade = request.Idade, Sexo = request.Sexo };
-
-            try
-            {
-                await _repository.Editar(pessoa);
-
-                await _mediator.Publish(new PessoaAlteradaNotification { Id = pessoa.Id, Nome = pessoa.Nome, Idade = pessoa.Idade, Sexo = pessoa.Sexo, Efetivado = true });
-
-                return await Task.FromResult("Pessoa alterada com sucesso");
-            }
-            catch (Exception ex)
-            {
-                await _mediator.Publish(new PessoaAlteradaNotification { Id = pessoa.Id, Nome = pessoa.Nome, Idade = pessoa.Idade, Sexo = pessoa.Sexo, Efetivado = false });
-                await _mediator.Publish(new ErroNotification { Excecao = ex.Message, PilhaErro = ex.StackTrace });
-
-                return await Task.FromResult("Ocorreu um erro no momento da alteração");
-            }
-        }
+        await publisher.Publish(new PessoaAlteradaNotification(pessoa.Id), cancellationToken);
+        return true;
     }
 }

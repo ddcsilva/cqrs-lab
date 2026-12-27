@@ -1,46 +1,56 @@
-﻿using ExemploMediator.Application.Models;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using ExemploMediator.Application.Models;
 
-namespace ExemploMediator.Repositories
+namespace ExemploMediator.Repositories;
+
+public sealed class PessoaRepository : IPessoaRepository
 {
-    public class PessoaRepository : IRepository<Pessoa>
+    private readonly Lock _lock = new();
+    private readonly Dictionary<int, Pessoa> _pessoas = [];
+    private int _ultimoId;
+
+    public IReadOnlyList<Pessoa> Listar()
     {
-        private static Dictionary<int, Pessoa> pessoas = new Dictionary<int, Pessoa>();
-
-        public async Task<IEnumerable<Pessoa>> RetornarTodos()
+        lock (_lock)
         {
-            return await Task.Run(() => pessoas.Values.ToList());
+            return _pessoas.Values.OrderBy(p => p.Id).ToArray();
         }
+    }
 
-        public async Task<Pessoa> Retornar(int id)
+    public Pessoa? Obter(int id)
+    {
+        lock (_lock)
         {
-            return await Task.Run(() => pessoas.GetValueOrDefault(id));
+            return _pessoas.GetValueOrDefault(id);
         }
+    }
 
-        public async Task<Pessoa> Adicionar(Pessoa pessoa)
+    public Pessoa Adicionar(string nome, int idade, string sexo)
+    {
+        lock (_lock)
         {
-            return await Task.Run(() => {
-                var id = pessoas.Count() + 1;
-                pessoa.Id = id;
-                pessoas.Add(id, pessoa);
-                return pessoa;
-            });
+            var pessoa = new Pessoa(++_ultimoId, nome, idade, sexo);
+            _pessoas.Add(pessoa.Id, pessoa);
+            return pessoa;
         }
+    }
 
-        public async Task Editar(Pessoa pessoa)
+    public bool Editar(Pessoa pessoa)
+    {
+        lock (_lock)
         {
-            await Task.Run(() =>
-            {
-                pessoas.Remove(pessoa.Id);
-                pessoas.Add(pessoa.Id, pessoa);
-            });
+            if (!_pessoas.ContainsKey(pessoa.Id))
+                return false;
+
+            _pessoas[pessoa.Id] = pessoa;
+            return true;
         }
+    }
 
-        public async Task Excluir(int id)
+    public bool Excluir(int id)
+    {
+        lock (_lock)
         {
-            await Task.Run(() => pessoas.Remove(id));
+            return _pessoas.Remove(id);
         }
     }
 }

@@ -1,0 +1,35 @@
+@baseUrl = http://localhost:5000
+
+### Cadastrar e guardar o ID da resposta
+# @name cadastro
+POST {{baseUrl}}/Pessoa
+Content-Type: application/json
+
+{
+  "nome": "Ana Lima",
+  "idade": 32,
+  "sexo": "F"
+}
+
+### Listar
+GET {{baseUrl}}/Pessoa
+
+### Alterar
+PUT {{baseUrl}}/Pessoa
+Content-Type: application/json
+
+{
+  "id": {{cadastro.response.body.$.id}},
+  "nome": "Ana Lima",
+  "idade": 33,
+  "sexo": "F"
+}
+
+### Conferir a nova idade
+GET {{baseUrl}}/Pessoa/{{cadastro.response.body.$.id}}
+
+### Excluir
+DELETE {{baseUrl}}/Pessoa/{{cadastro.response.body.$.id}}
+
+### Confirmar a exclusão (404)
+GET {{baseUrl}}/Pessoa/{{cadastro.response.body.$.id}}

@@ -1,10 +1,3 @@
-﻿namespace ExemploMediator.Application.Models
-{
-    public class Pessoa
-    {
-        public int Id { get; set; }
-        public string Nome { get; set; }
-        public int Idade { get; set; }
-        public char Sexo { get; set; }
-    }
-}
+namespace ExemploMediator.Application.Models;
+
+public sealed record Pessoa(int Id, string Nome, int Idade, string Sexo);

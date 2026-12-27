@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ExemploMediator/ExemploMediator.csproj" />
+  <Project Path="ExemploMediator.Tests/ExemploMediator.Tests.csproj" />
+</Solution>

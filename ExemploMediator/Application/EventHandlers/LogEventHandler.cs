@@ -1,45 +1,28 @@
-﻿using ExemploMediator.Application.Notifications;
+using ExemploMediator.Application.Notifications;
 using MediatR;
-using System;
-using System.Threading;
-using System.Threading.Tasks;
 
-namespace ExemploMediator.Application.EventHandlers
+namespace ExemploMediator.Application.EventHandlers;
+
+public sealed class LogEventHandler(ILogger<LogEventHandler> logger) :
+    INotificationHandler<PessoaCriadaNotification>,
+    INotificationHandler<PessoaAlteradaNotification>,
+    INotificationHandler<PessoaExcluidaNotification>
 {
-    public class LogEventHandler : INotificationHandler<PessoaCriadaNotification>, INotificationHandler<PessoaAlteradaNotification>, INotificationHandler<PessoaExcluidaNotification>, INotificationHandler<ErroNotification>
+    public Task Handle(PessoaCriadaNotification notification, CancellationToken cancellationToken)
     {
-        public LogEventHandler() { }
+        logger.LogInformation("Pessoa {PessoaId} cadastrada.", notification.Id);
+        return Task.CompletedTask;
+    }
 
-        public Task Handle(PessoaCriadaNotification notification, CancellationToken cancellationToken)
-        {
-            return Task.Run(() =>
-            {
-                Console.WriteLine($"CRIACAO: '{notification.Id} - {notification.Nome} - {notification.Idade} - {notification.Sexo}'");
-            });
-        }
+    public Task Handle(PessoaAlteradaNotification notification, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Pessoa {PessoaId} alterada.", notification.Id);
+        return Task.CompletedTask;
+    }
 
-        public Task Handle(PessoaAlteradaNotification notification, CancellationToken cancellationToken)
-        {
-            return Task.Run(() =>
-            {
-                Console.WriteLine($"ALTERACAO: '{notification.Id} - {notification.Nome} - {notification.Idade} - {notification.Sexo} - {notification.Efetivado}'");
-            });
-        }
-
-        public Task Handle(PessoaExcluidaNotification notification, CancellationToken cancellationToken)
-        {
-            return Task.Run(() =>
-            {
-                Console.WriteLine($"EXCLUSAO: '{notification.Id} - {notification.IsEfetivado}'");
-            });
-        }
-
-        public Task Handle(ErroNotification notification, CancellationToken cancellationToken)
-        {
-            return Task.Run(() =>
-            {
-                Console.WriteLine($"ERRO: '{notification.Excecao} \n {notification.PilhaErro}'");
-            });
-        }
+    public Task Handle(PessoaExcluidaNotification notification, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Pessoa {PessoaId} excluída.", notification.Id);
+        return Task.CompletedTask;
     }
 }
